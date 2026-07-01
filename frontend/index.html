@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevPilot AI</title>
+    <style>
+      body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+      .card { max-width: 900px; margin: 0 auto; background: #111827; padding: 2rem; border-radius: 12px; }
+      textarea, button { width: 100%; padding: 0.85rem; border-radius: 8px; border: 1px solid #334155; margin-top: 0.75rem; }
+      button { background: #2563eb; color: white; cursor: pointer; }
+      pre { white-space: pre-wrap; background: #020617; padding: 1rem; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>DevPilot AI</h1>
+      <p>Submit a GitHub-style issue and watch the autonomous engineering workflow plan the work.</p>
+      <textarea id="issue" rows="6" placeholder="Implement JWT authentication"></textarea>
+      <button onclick="runWorkflow()">Run DevPilot Workflow</button>
+      <pre id="output">Waiting for input...</pre>
+    </div>
+    <script>
+      async function runWorkflow() {
+        const issue = document.getElementById('issue').value;
+        const output = document.getElementById('output');
+        output.textContent = 'Running workflow...';
+        try {
+          const res = await fetch('http://127.0.0.1:8000/workflow/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ issue })
+          });
+          const data = await res.json();
+          output.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          output.textContent = 'Error: ' + err.message;
+        }
+      }
+    </script>
+  </body>
+</html>
