@@ -14,7 +14,18 @@ class GeminiService:
         self.model = model or settings.MODEL or os.getenv("MODEL", "gemini-2.5-pro")
         if not self.api_key:
             raise ValueError("GEMINI_API_KEY is not set")
-        self.client = genai.Client(api_key=self.api_key)
+        self.client = genai.Client(api_key=self.api_key, vertexai=False)
+
+    def generate(self, prompt: str, *, temperature: float = 0.2) -> str:
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config=types.GenerateContentConfig(temperature=temperature),
+        )
+        text = getattr(response, "text", "") or ""
+        if not text:
+            raise ValueError("Gemini returned an empty response")
+        return text
 
     def generate_json(self, prompt: str, *, temperature: float = 0.2) -> Dict[str, Any]:
         response = self.client.models.generate_content(

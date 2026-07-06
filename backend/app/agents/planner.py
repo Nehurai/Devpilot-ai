@@ -1,21 +1,19 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from app.agents.base_agent import BaseAgent
 from app.models.state import AgentState, Task
 from app.models.task import Priority
 from app.services.gemini_service import GeminiService
+from app.utils.prompt_loader import load_prompt
 
 
 class PlannerAgent(BaseAgent):
     def __init__(self, gemini_service: GeminiService | None = None) -> None:
         super().__init__(name="Planner", description="Breaks a feature request into an execution plan")
         self.gemini_service = gemini_service or GeminiService()
-        self.prompt_path = Path(__file__).resolve().parents[1] / "prompts" / "planner" / "v1.txt"
 
     def _load_prompt(self) -> str:
-        return self.prompt_path.read_text(encoding="utf-8")
+        return load_prompt("planner", "v1")
 
     def _build_prompt(self, issue: str) -> str:
         return f"{self._load_prompt()}\n\nUser request: {issue}"
