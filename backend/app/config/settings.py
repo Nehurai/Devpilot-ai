@@ -1,12 +1,13 @@
-import os
-from dotenv import load_dotenv
-
-load_dotenv()
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings:
-    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-    MODEL = os.getenv("MODEL", "gemini-2.5-pro")
+class Settings(BaseSettings):
+    GEMINI_API_KEY: str = ""
+    MODEL: str = "gemini-2.5-pro"
+    APP_NAME: str = "DevPilot AI"
+    APP_VERSION: str = "1.0.0"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 settings = Settings()

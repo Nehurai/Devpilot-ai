@@ -1,22 +1,15 @@
-from __future__ import annotations
-
-from typing import List, Optional
+from typing import List
 
 from pydantic import BaseModel, Field
 
-
-class Task(BaseModel):
-    id: int
-    title: str
-    priority: str = "Medium"
-    status: str = "pending"
+from app.models.task import Task
 
 
 class AgentState(BaseModel):
-    issue: str = ""
+    issue: str
     tasks: List[Task] = Field(default_factory=list)
-    current_agent: str = "Manager"
-    completed_tasks: List[Task] = Field(default_factory=list)
-    status: str = "created"
-    next_agent: Optional[str] = "Planner"
-    activity_feed: List[str] = Field(default_factory=list)
+    current_agent: str = ""
+    completed_tasks: List[int] = Field(default_factory=list)
+    generated_files: List[str] = Field(default_factory=list)
+    logs: List[str] = Field(default_factory=list)
+    status: str = "CREATED"

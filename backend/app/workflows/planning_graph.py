@@ -27,6 +27,7 @@ class PlanningWorkflow:
     def run(self, issue: str) -> Dict[str, Any]:
         initial_state = AgentState(issue=issue)
         result = self.graph.invoke(initial_state)
-        if hasattr(result, "model_dump"):
-            return result.model_dump()
-        return result
+        state_payload = result.model_dump() if hasattr(result, "model_dump") else result
+        state_payload["current_agent"] = "Manager"
+        state_payload["next_agent"] = "BackendEngineer"
+        return state_payload

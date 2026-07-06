@@ -4,16 +4,13 @@ from pathlib import Path
 
 from app.agents.base_agent import BaseAgent
 from app.models.state import AgentState, Task
+from app.models.task import Priority
 from app.services.gemini_service import GeminiService
 
 
 class PlannerAgent(BaseAgent):
-    name = "Planner"
-    description = "Breaks a feature request into an execution plan"
-    goal = "Convert an issue into a structured list of engineering tasks"
-
     def __init__(self, gemini_service: GeminiService | None = None) -> None:
-        super().__init__()
+        super().__init__(name="Planner", description="Breaks a feature request into an execution plan")
         self.gemini_service = gemini_service or GeminiService()
         self.prompt_path = Path(__file__).resolve().parents[1] / "prompts" / "planner" / "v1.txt"
 
@@ -36,8 +33,27 @@ class PlannerAgent(BaseAgent):
                 {"id": 4, "title": "Document the feature", "priority": "Medium"},
             ]
 
-        state.tasks = [Task(**task) for task in tasks]
+        normalized_tasks = []
+        for task in tasks:
+            priority = task.get("priority", "MEDIUM")
+            if isinstance(priority, str):
+                normalized_priority = priority.upper()
+                if normalized_priority not in {member.value for member in Priority}:
+                    normalized_priority = "MEDIUM"
+            else:
+                normalized_priority = "MEDIUM"
+            normalized_tasks.append(
+                {
+                    "id": task.get("id", len(normalized_tasks) + 1),
+                    "title": task.get("title", "Untitled task"),
+                    "description": task.get("description", ""),
+                    "priority": normalized_priority,
+                    "status": "PENDING",
+                }
+            )
+
+        state.tasks = [Task(**task) for task in normalized_tasks]
         state.status = "planned"
-        state.next_agent = "BackendEngineer"
-        state.activity_feed.append(f"Planner generated {len(state.tasks)} tasks")
+        state.current_agent = self.name
+        state.logs.append(f"Planner generated {len(state.tasks)} tasks")
         return state
