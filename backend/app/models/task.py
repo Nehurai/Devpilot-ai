@@ -22,3 +22,5 @@ class Task(BaseModel):
     description: str = ""
     priority: Priority = Priority.MEDIUM
     status: TaskStatus = TaskStatus.PENDING
+    estimated_minutes: int | None = None
+    owner: str | None = None

@@ -42,6 +42,7 @@ class PlannerAgent(BaseAgent):
                     normalized_priority = "MEDIUM"
             else:
                 normalized_priority = "MEDIUM"
+
             normalized_tasks.append(
                 {
                     "id": task.get("id", len(normalized_tasks) + 1),
@@ -49,6 +50,8 @@ class PlannerAgent(BaseAgent):
                     "description": task.get("description", ""),
                     "priority": normalized_priority,
                     "status": "PENDING",
+                    "estimated_minutes": task.get("estimated_minutes") or 30,
+                    "owner": task.get("owner") or "BackendEngineer",
                 }
             )
 
