@@ -1,17 +1,17 @@
-import os
 import json
+import os
 from typing import Any, Dict
 
 from google import genai
 from google.genai import types
 
-from app.config.settings import GEMINI_API_KEY, MODEL
+from app.config.settings import settings
 
 
 class GeminiService:
     def __init__(self, api_key: str | None = None, model: str | None = None) -> None:
-        self.api_key = api_key or GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
-        self.model = model or MODEL or os.getenv("MODEL", "gemini-2.5-pro")
+        self.api_key = api_key or settings.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
+        self.model = model or settings.MODEL or os.getenv("MODEL", "gemini-2.5-pro")
         if not self.api_key:
             raise ValueError("GEMINI_API_KEY is not set")
         self.client = genai.Client(api_key=self.api_key)
