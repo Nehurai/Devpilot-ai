@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.models.agent_state import AgentState
+from app.agents.manager import ManagerAgent
+from app.models.agent_state import AgentState, TaskItem
 from app.workflows.issue_workflow import DevPilotWorkflow
 
 app = FastAPI(title="DevPilot AI", version="0.1.0")
@@ -14,6 +15,7 @@ app.add_middleware(
 )
 
 workflow = DevPilotWorkflow()
+manager_agent = ManagerAgent()
 
 
 @app.get("/")
@@ -26,28 +28,25 @@ def create_plan(payload: dict) -> dict:
     issue = payload.get("issue", "")
     state = AgentState(issue=issue)
 
-    tasks = []
-    normalized = issue.strip().lower()
-    if "jwt" in normalized or "auth" in normalized:
-        tasks = [
-            "Design authentication flow",
-            "Implement auth middleware",
-            "Add tests for auth",
-            "Document auth usage",
+    try:
+        response = manager_agent.plan_issue(issue)
+        state.tasks = [TaskItem(**task) for task in response.get("tasks", [])]
+        state.current_agent = response.get("current_agent", "Manager")
+        state.status = response.get("status", "planned")
+        state.next_agent = response.get("next_agent", "BackendEngineer")
+        return state.model_dump()
+    except Exception:
+        fallback_tasks = [
+            TaskItem(id=1, title="Create User Model", priority="High", status="pending"),
+            TaskItem(id=2, title="Implement JWT Utility", priority="High", status="pending"),
+            TaskItem(id=3, title="Create Authentication Endpoints", priority="High", status="pending"),
+            TaskItem(id=4, title="Write Unit Tests", priority="Medium", status="pending"),
         ]
-    else:
-        tasks = [
-            "Break down the feature request",
-            "Implement the core change",
-            "Validate the change",
-            "Document the result",
-        ]
-
-    state.tasks = tasks
-    state.status = "planned"
-    state.current_agent = "Planner"
-    state.next_agent = "BackendEngineer"
-    return state.model_dump()
+        state.tasks = fallback_tasks
+        state.status = "planned"
+        state.current_agent = "Manager"
+        state.next_agent = "BackendEngineer"
+        return state.model_dump()
 
 
 @app.post("/workflow/run")

@@ -1,0 +1,31 @@
+import os
+import json
+from typing import Any, Dict
+
+from google import genai
+from google.genai import types
+
+from app.config.settings import GEMINI_API_KEY, MODEL
+
+
+class GeminiService:
+    def __init__(self, api_key: str | None = None, model: str | None = None) -> None:
+        self.api_key = api_key or GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
+        self.model = model or MODEL or os.getenv("MODEL", "gemini-2.5-pro")
+        if not self.api_key:
+            raise ValueError("GEMINI_API_KEY is not set")
+        self.client = genai.Client(api_key=self.api_key)
+
+    def generate_json(self, prompt: str, *, temperature: float = 0.2) -> Dict[str, Any]:
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=temperature,
+                response_mime_type="application/json",
+            ),
+        )
+        text = getattr(response, "text", "") or ""
+        if not text:
+            raise ValueError("Gemini returned an empty response")
+        return json.loads(text)
