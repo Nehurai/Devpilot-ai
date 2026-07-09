@@ -1,4 +1,3 @@
-import json
 import os
 from typing import Any, Dict
 
@@ -6,6 +5,7 @@ from google import genai
 from google.genai import types
 
 from app.config.settings import settings
+from app.services.json_parser import parse_json_object
 
 
 class GeminiService:
@@ -39,4 +39,4 @@ class GeminiService:
         text = getattr(response, "text", "") or ""
         if not text:
             raise ValueError("Gemini returned an empty response")
-        return json.loads(text)
+        return parse_json_object(text)

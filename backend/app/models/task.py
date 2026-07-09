@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Priority(str, Enum):
@@ -22,5 +22,6 @@ class Task(BaseModel):
     description: str = ""
     priority: Priority = Priority.MEDIUM
     status: TaskStatus = TaskStatus.PENDING
-    estimated_minutes: int | None = None
-    owner: str | None = None
+    owner: str
+    estimated_minutes: int
+    depends_on: list[int] = Field(default_factory=list)

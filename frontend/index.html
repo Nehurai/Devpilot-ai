@@ -5,38 +5,409 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DevPilot AI</title>
     <style>
-      body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
-      .card { max-width: 900px; margin: 0 auto; background: #111827; padding: 2rem; border-radius: 12px; }
-      textarea, button { width: 100%; padding: 0.85rem; border-radius: 8px; border: 1px solid #334155; margin-top: 0.75rem; }
-      button { background: #2563eb; color: white; cursor: pointer; }
-      pre { white-space: pre-wrap; background: #020617; padding: 1rem; border-radius: 8px; }
+      :root {
+        --bg: #f4f7fb;
+        --panel: #ffffff;
+        --panel-soft: #f8fafc;
+        --text: #18202f;
+        --muted: #687386;
+        --border: #d7deea;
+        --accent: #246bfe;
+        --accent-dark: #164ec7;
+        --success: #16845d;
+        --warning: #a15c00;
+        --shadow: 0 18px 45px rgba(27, 39, 64, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .shell {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 28px 0;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: 28px;
+        font-weight: 760;
+        letter-spacing: 0;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--muted);
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 14px;
+      }
+
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--warning);
+      }
+
+      .status-dot.ready {
+        background: var(--success);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(300px, 0.85fr) minmax(420px, 1.25fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .composer {
+        padding: 18px;
+      }
+
+      label {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 190px;
+        resize: vertical;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        background: var(--panel-soft);
+        font: inherit;
+        font-size: 16px;
+        line-height: 1.5;
+        padding: 14px;
+        outline: none;
+      }
+
+      textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(36, 107, 254, 0.14);
+      }
+
+      button {
+        width: 100%;
+        min-height: 46px;
+        margin-top: 14px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #ffffff;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 760;
+      }
+
+      button:hover {
+        background: var(--accent-dark);
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.72;
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .metric {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel-soft);
+        padding: 12px;
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+      }
+
+      .metric strong {
+        display: block;
+        min-height: 24px;
+        font-size: 18px;
+      }
+
+      .results {
+        overflow: hidden;
+      }
+
+      .results-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--border);
+        padding: 16px 18px;
+      }
+
+      h2 {
+        font-size: 18px;
+        letter-spacing: 0;
+      }
+
+      .count {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .task-list {
+        display: grid;
+        gap: 10px;
+        padding: 16px 18px;
+      }
+
+      .task {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel-soft);
+        padding: 12px;
+      }
+
+      .task-index {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: #e9f7f0;
+        color: var(--success);
+        font-weight: 800;
+      }
+
+      .task-title {
+        font-weight: 760;
+        line-height: 1.3;
+      }
+
+      .task-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .tag {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: #ffffff;
+        padding: 4px 8px;
+      }
+
+      .logs {
+        border-top: 1px solid var(--border);
+        background: #111827;
+        color: #d8dee9;
+        padding: 14px 18px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        min-height: 96px;
+      }
+
+      .empty {
+        color: var(--muted);
+        padding: 32px 18px;
+      }
+
+      .error {
+        color: #b42318;
+        background: #fff1f0;
+        border: 1px solid #ffccc7;
+        border-radius: 8px;
+        margin: 16px 18px;
+        padding: 12px;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        header,
+        .results-head {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>DevPilot AI</h1>
-      <p>Submit a GitHub-style issue and watch the autonomous engineering workflow plan the work.</p>
-      <textarea id="issue" rows="6" placeholder="Implement JWT authentication"></textarea>
-      <button onclick="runWorkflow()">Run DevPilot Workflow</button>
-      <pre id="output">Waiting for input...</pre>
-    </div>
+    <main class="shell">
+      <header>
+        <h1>DevPilot AI</h1>
+        <div class="status-pill">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Backend waiting</span>
+        </div>
+      </header>
+
+      <section class="layout">
+        <form id="planForm" class="panel composer">
+          <label for="issue">Issue</label>
+          <textarea id="issue">Build JWT Authentication</textarea>
+          <button id="submitButton" type="submit">Generate Plan</button>
+
+          <div class="meta-grid">
+            <div class="metric">
+              <span>Status</span>
+              <strong id="stateStatus">-</strong>
+            </div>
+            <div class="metric">
+              <span>Next Agent</span>
+              <strong id="nextAgent">-</strong>
+            </div>
+          </div>
+        </form>
+
+        <section class="panel results">
+          <div class="results-head">
+            <h2>Execution Plan</h2>
+            <span id="taskCount" class="count">0 tasks</span>
+          </div>
+          <div id="errorBox"></div>
+          <div id="taskList" class="task-list">
+            <div class="empty">No plan generated yet.</div>
+          </div>
+          <div id="logs" class="logs">Logs will appear here.</div>
+        </section>
+      </section>
+    </main>
+
     <script>
-      async function runWorkflow() {
-        const issue = document.getElementById('issue').value;
-        const output = document.getElementById('output');
-        output.textContent = 'Running workflow...';
-        try {
-          const res = await fetch('http://127.0.0.1:8000/workflow/run', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ issue })
-          });
-          const data = await res.json();
-          output.textContent = JSON.stringify(data, null, 2);
-        } catch (err) {
-          output.textContent = 'Error: ' + err.message;
-        }
+      const API_URL = "http://127.0.0.1:8000/plan";
+      const form = document.getElementById("planForm");
+      const issue = document.getElementById("issue");
+      const button = document.getElementById("submitButton");
+      const taskList = document.getElementById("taskList");
+      const logs = document.getElementById("logs");
+      const errorBox = document.getElementById("errorBox");
+      const taskCount = document.getElementById("taskCount");
+      const stateStatus = document.getElementById("stateStatus");
+      const nextAgent = document.getElementById("nextAgent");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+
+      function setBusy(isBusy) {
+        button.disabled = isBusy;
+        button.textContent = isBusy ? "Generating..." : "Generate Plan";
+        statusText.textContent = isBusy ? "Planning" : "Backend ready";
+        statusDot.classList.toggle("ready", !isBusy);
       }
+
+      function renderTasks(tasks) {
+        taskCount.textContent = `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`;
+        if (!tasks.length) {
+          taskList.innerHTML = '<div class="empty">No tasks returned.</div>';
+          return;
+        }
+
+        taskList.innerHTML = tasks
+          .map((task) => {
+            const dependencies = task.depends_on && task.depends_on.length ? task.depends_on.join(", ") : "None";
+            return `
+              <article class="task">
+                <div class="task-index">${task.id}</div>
+                <div>
+                  <div class="task-title">${task.title}</div>
+                  <div class="task-meta">
+                    <span class="tag">${task.owner}</span>
+                    <span class="tag">${task.priority}</span>
+                    <span class="tag">${task.estimated_minutes} min</span>
+                    <span class="tag">Depends: ${dependencies}</span>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorBox.innerHTML = "";
+        setBusy(true);
+        logs.textContent = "[UI] Sending issue to DevPilot...";
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ issue: issue.value.trim() }),
+          });
+
+          if (!response.ok) {
+            throw new Error(`Request failed with ${response.status}`);
+          }
+
+          const state = await response.json();
+          stateStatus.textContent = state.status || "-";
+          nextAgent.textContent = state.next_agent || "-";
+          renderTasks(state.tasks || []);
+          logs.textContent = (state.logs || []).join("\n") || "No logs returned.";
+        } catch (error) {
+          errorBox.innerHTML = `<div class="error">${error.message}</div>`;
+          logs.textContent = "[UI] Request failed.";
+        } finally {
+          setBusy(false);
+        }
+      });
     </script>
   </body>
 </html>
