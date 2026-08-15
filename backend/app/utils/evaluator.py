@@ -4,6 +4,7 @@ import argparse
 import sys
 import time
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 # Insert backend directory to path
@@ -13,6 +14,14 @@ from app.models.context import AgentContext
 from app.models.state import AgentState, GeneratedFile, TimelineEvent, TestReport, ReviewReport, SecurityReport, GitReport
 from app.models.task import Task
 from app.workflows.planning_graph import PlanningWorkflow
+
+
+def get_field(obj: Any, key: str, default: Any = None) -> Any:
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
 
 
 class MockPlannerAgent:
@@ -121,26 +130,40 @@ def run_benchmark(real: bool = False) -> None:
         start_time = time.perf_counter()
         
         # Execute workflow
-        # In mock mode, the workflow will stop at the Human Gate because approval_status is PENDING.
-        # We will simulate approval to resume and complete it.
         state_data = workflow.run_full(tc["issue"])
         
         # Simulate human approval step
-        if state_data.get("status") == "WAITING_FOR_APPROVAL":
-            state_data["approval_status"] = "APPROVED"
+        status = get_field(state_data, "status")
+        if status == "WAITING_FOR_APPROVAL":
+            if isinstance(state_data, dict):
+                state_data["approval_status"] = "APPROVED"
+            else:
+                state_data.approval_status = "APPROVED"
             state_data = workflow.resume_workflow(state_data)
             
         elapsed = time.perf_counter() - start_time
         
+        # Safe extraction
+        review_report = get_field(state_data, "review_report")
+        security_report = get_field(state_data, "security_report")
+        git_report = get_field(state_data, "git_report")
+        tasks = get_field(state_data, "tasks", [])
+        status = get_field(state_data, "status")
+        retry_count = get_field(state_data, "retry_count", 0)
+        
+        review_score = get_field(review_report, "score", 100)
+        security_score = get_field(security_report, "score", 100)
+        pr_url = get_field(git_report, "pr_url", "None")
+        
         results.append({
             "issue": tc["issue"],
-            "status": state_data.get("status"),
+            "status": status,
             "duration": elapsed,
-            "tasks_count": len(state_data.get("tasks", [])),
-            "review_score": state_data.get("review_report", {}).get("score") if state_data.get("review_report") else 100,
-            "security_score": state_data.get("security_report", {}).get("score") if state_data.get("security_report") else 100,
-            "retries": state_data.get("retry_count", 0),
-            "pr_url": state_data.get("git_report", {}).get("pr_url") if state_data.get("git_report") else "None",
+            "tasks_count": len(tasks),
+            "review_score": review_score,
+            "security_score": security_score,
+            "retries": retry_count,
+            "pr_url": pr_url,
         })
         
         print(f" -> Completed in {elapsed:.2f}s | Tasks: {results[-1]['tasks_count']} | Review: {results[-1]['review_score']} | Security: {results[-1]['security_score']} | Retries: {results[-1]['retries']}")
