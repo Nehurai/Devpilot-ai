@@ -1,171 +1,136 @@
-# DevPilot AI
+# DevPilot AI — Multi-Agent Autonomous Software Engineering Pipeline
 
-DevPilot AI is an autonomous software engineering team MVP that turns a software issue into a structured plan and generates backend source files for selected tasks.
+DevPilot AI is a production-grade multi-agent software engineering team that autonomously converts a software requirement or GitHub issue into an engineering plan, writes clean backend code, runs security audits, validates via pytest suites, reviews code quality, performs self-correction loops, and raises a simulated GitHub Pull Request under human-in-the-loop oversight.
 
-## v0.3 MVP
+It serves as a comprehensive demonstration of **LangGraph Orchestration**, **Self-Correcting LLM loops**, **Human-in-the-Loop gates**, **Agent Observability**, and **Automated Evaluation Pipelines** for Python-based Agentic AI roles.
 
-Current flow:
+---
 
-```text
-Browser
--> Next.js
--> POST /plan
--> FastAPI
--> ManagerAgent
--> PlannerAgent
--> Gemini
--> Execution Plan
--> Select Backend Task
--> POST /generate-file
--> BackendEngineerAgent
--> Source File
--> Browser
+## 🏗️ System Architecture
+
+DevPilot AI employs a structured state graph pattern orchestrated via **LangGraph**. The workflow enforces strict data structures (validated with Pydantic) passed between specialized agents.
+
+```mermaid
+graph TD
+    Start([Start Issue]) --> Manager[Manager Agent]
+    Manager --> Planner[Planner Agent]
+    Planner --> Coder[Backend Engineer]
+    Coder --> Security[Security Scan]
+    Security --> Tester[Testing Engineer]
+    Tester --> Reviewer[Senior Reviewer]
+    
+    Reviewer -- "Fails Tests / Score < 80 (Retry < 3)" --> Coder
+    Reviewer -- "Approved" --> HumanGate[Human Approval Gate]
+    
+    HumanGate -- "Rejected with Feedback" --> Coder
+    HumanGate -- "Approved" --> DocWriter[Documentation Engineer]
+    DocWriter --> GitPR[Git & PR Manager]
+    GitPR --> End([Simulated PR Raised])
 ```
 
-## What Is Included
+---
 
-- `PlannerAgent` for converting an issue into structured tasks
-- `ManagerAgent` for creating `AgentState`, coordinating the planner, and deciding the next agent
-- LangGraph planning workflow
-- FastAPI `POST /plan` endpoint
-- FastAPI `POST /generate-file` endpoint
-- Next.js dashboard for generating and viewing execution plans
-- Backend Engineer agent for generating one source file from one task
-- Sandboxed filesystem service for generated files
-- Generated files panel in the dashboard
-- Execution timeline for agent observability
-- Unit tests for parser, planner, manager, backend engineer, filesystem, and API behavior
+## 🤖 Agent Matrix & Responsibilities
 
-## Run Locally
+| Agent / Service | Role & Responsibility | Implementation Path |
+| :--- | :--- | :--- |
+| **Manager Agent** | Orchestrates State Graph transitions, logs run steps, and tracks latency metrics. | [`manager.py`](file:///backend/app/agents/manager.py) |
+| **Planner Agent** | Converts the requirement into a sequence of dependent tasks (JSON DAG). | [`planner.py`](file:///backend/app/agents/planner.py) |
+| **Backend Engineer** | Generates source code matching project context and coding style. | [`backend_engineer.py`](file:///backend/app/agents/backend_engineer.py) |
+| **Security Engineer** | Scans generated files for vulnerabilities (hardcoded secrets, injection, XSS) and outputs risk levels. | [`security_engineer.py`](file:///backend/app/agents/security_engineer.py) |
+| **Testing Engineer** | Generates `pytest` assertions, writes them to file, and executes local test runner. | [`testing_engineer.py`](file:///backend/app/agents/testing_engineer.py) |
+| **Code Reviewer** | Performs senior code review, providing scores (0-100), issues lists, and recommendations. | [`reviewer.py`](file:///backend/app/agents/reviewer.py) |
+| **Documentation Engineer** | Creates and updates system setup guides or `README.md` logs based on tasks. | [`documentation_engineer.py`](file:///backend/app/agents/documentation_engineer.py) |
+| **Git Manager Service** | Creates local git feature branches, commits source updates, and simulates Pull Requests. | [`git_service.py`](file:///backend/app/services/git_service.py) |
 
-### Backend
+---
 
-```powershell
+## ⚡ Core Agentic AI Engineering Patterns
+
+### 1. Stateful Self-Correction Loop
+If the `TestingEngineer` catches failures (exit code != 0) or the `Reviewer` rejects the code (score < 80), the state graph routes execution back to the `BackendEngineer`. The error trace and review comments are appended to the agent context. To prevent infinite model executions, this feedback loop is capped at a maximum of **3 retries** in [`planning_graph.py`](file:///backend/app/workflows/planning_graph.py).
+
+### 2. Human-in-the-Loop (HITL) Gate
+Sensitive operations (like committing to Git or raising a Pull Request) pause graph execution. The system enters a `WAITING_FOR_APPROVAL` state, displaying files to the user. The user can:
+- **Approve**: Resumes graph execution to write documentation and create the Pull Request.
+- **Reject & Feedback**: Directs the loop back to the coder with user feedback injected for corrections.
+
+### 3. Automated Agent Benchmarking & Evaluation (Phase 12)
+Includes a metrics-driven evaluation harness (`app/utils/evaluator.py`) to systematically measure agent reliability across a suite of software requirements, checking:
+- **Task Success Rate (%)**
+- **Average Execution Latency (seconds)**
+- **Self-Correction Retry Frequency**
+- **Review and Security Scores**
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Python 3.11+
+- Node.js 18+
+- A Gemini API Key set in `backend/.env`:
+  ```env
+  GEMINI_API_KEY=your_key_here
+  MODEL=gemini-2.5-flash
+  ```
+
+---
+
+### Run Locally (Manual Setup)
+
+#### 1. Backend Service (FastAPI)
+```bash
 cd backend
-python -m venv ..\.venv
-..\.venv\Scripts\activate
-python -m pip install -r requirements.txt
+python -m venv .venv
+# Activate virtual environment
+# Windows:
+.venv\Scripts\activate
+# Unix/macOS:
+source .venv/bin/activate
+
+pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
+FastAPI Swagger docs are available at: `http://127.0.0.1:8000/docs`
 
-The backend runs at:
-
-```text
-http://127.0.0.1:8000
-```
-
-### Frontend
-
-```powershell
+#### 2. Frontend Dashboard (Next.js)
+```bash
 cd frontend
 npm install
 npm run dev
 ```
+Dashboard is available at: `http://localhost:3000`
 
-The dashboard runs at:
+---
 
-```text
-http://localhost:3000
+### Run via Docker Compose (Recommended)
+You can spin up the entire multi-container service (Next.js + FastAPI + hot reload mapping) with one command:
+```bash
+docker-compose up --build
 ```
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:8000`
 
-If your backend runs somewhere else, create `frontend/.env.local`:
+---
 
-```env
-NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
-```
+## 🧪 Validation & Testing
 
-## API
-
-### Generate Plan
-
-```http
-POST /plan
-Content-Type: application/json
-```
-
-```json
-{
-  "issue": "Build JWT Authentication"
-}
-```
-
-Response shape:
-
-```json
-{
-  "issue": "Build JWT Authentication",
-  "tasks": [],
-  "generated_files": [],
-  "logs": [],
-  "timeline": [
-    {
-      "agent": "Planner",
-      "status": "completed",
-      "started_at": "2026-07-09T00:00:00+00:00",
-      "ended_at": "2026-07-09T00:00:01+00:00",
-      "duration_ms": 1000
-    }
-  ],
-  "current_agent": "Manager",
-  "next_agent": "BackendEngineer",
-  "status": "planned"
-}
-```
-
-### Generate One Backend File
-
-```http
-POST /generate-file
-Content-Type: application/json
-```
-
-```json
-{
-  "issue": "Build JWT Authentication",
-  "task": {
-    "id": 2,
-    "title": "JWT Utility",
-    "priority": "HIGH",
-    "status": "PENDING",
-    "owner": "BackendEngineer",
-    "estimated_minutes": 60,
-    "depends_on": [1]
-  },
-  "context": {
-    "project_type": "FastAPI REST API",
-    "language": "Python",
-    "framework": "FastAPI",
-    "coding_style": "Small, typed modules with clear names and minimal dependencies",
-    "output_directory": "generated"
-  }
-}
-```
-
-Response includes:
-
-```json
-{
-  "status": "file_generated",
-  "generated_files": [
-    {
-      "path": "C:\\Users\\hp\\OneDrive\\Desktop\\Devpilot-ai\\backend\\generated\\src\\auth\\jwt.py",
-      "status": "CREATED",
-      "agent": "BackendEngineer",
-      "task_id": 2
-    }
-  ]
-}
-```
-
-## Verification
-
-```powershell
+### Running Unit Tests
+To run the automated suite verifying parser JSON validation, filesystem structures, and agent states:
+```bash
 cd backend
+# Make sure .venv is activated
 python -m pytest
 ```
 
-Expected:
+### Running the Evaluator Benchmark (Phase 12 Showcase)
+Evaluate the performance and reliability of the multi-agent system:
+```bash
+cd backend
+# Runs simulated evaluations immediately
+python -m app.utils.evaluator
 
-```text
-19 passed
+# Run with --real to trigger live Gemini model runs (uses API tokens)
+python -m app.utils.evaluator --real
 ```
