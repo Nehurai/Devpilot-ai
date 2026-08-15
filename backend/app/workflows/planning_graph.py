@@ -135,6 +135,13 @@ class PlanningWorkflow:
     def _run_backend_engineer(self, state: AgentState) -> AgentState:
         state.current_agent = "BackendEngineer"
         state.status = "generating_code"
+        
+        has_failed_tests = state.test_report and not state.test_report.success
+        is_review_rejected = state.review_report and state.review_report.decision == "REJECTED"
+        if has_failed_tests or is_review_rejected:
+            state.retry_count += 1
+            state.logs.append(f"[Manager] Self-correction loop: retry attempt {state.retry_count}/3.")
+            
         return self.backend_engineer.run(state)
 
     def _run_security_engineer(self, state: AgentState) -> AgentState:
@@ -157,8 +164,6 @@ class PlanningWorkflow:
         is_review_rejected = state.review_report and state.review_report.decision == "REJECTED"
         
         if (has_failed_tests or is_review_rejected) and state.retry_count < 3:
-            state.retry_count += 1
-            state.logs.append(f"[Manager] Self-correction loop triggered. Retry attempt {state.retry_count}/3.")
             return "retry"
         
         return "proceed"
