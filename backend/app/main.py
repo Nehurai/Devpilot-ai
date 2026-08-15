@@ -35,3 +35,26 @@ async def generate_file(payload: dict) -> dict:
     context_payload = payload.get("context") or {}
     context = AgentContext(**context_payload)
     return planning_workflow.generate_file(issue=issue, task=task, context=context)
+
+
+@app.post("/run-full-workflow")
+async def run_full_workflow(payload: dict) -> dict:
+    issue = payload.get("issue", "")
+    return planning_workflow.run_full(issue)
+
+
+@app.post("/approve")
+async def approve_workflow(payload: dict) -> dict:
+    state_payload = payload.get("state", {})
+    state_payload["approval_status"] = "APPROVED"
+    return planning_workflow.resume_workflow(state_payload)
+
+
+@app.post("/reject")
+async def reject_workflow(payload: dict) -> dict:
+    state_payload = payload.get("state", {})
+    feedback = payload.get("feedback", "No feedback provided.")
+    state_payload["approval_status"] = "REJECTED"
+    state_payload["approval_feedback"] = feedback
+    return planning_workflow.resume_workflow(state_payload)
+

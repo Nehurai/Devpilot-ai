@@ -42,9 +42,26 @@ class FakeBackendEngineerAgent:
 class PlanEndpointTests(unittest.TestCase):
     def setUp(self) -> None:
         self.original_workflow = app_module.planning_workflow
+        from unittest.mock import MagicMock
+        testing_mock = MagicMock()
+        testing_mock.run.side_effect = lambda state: state
+        
+        security_mock = MagicMock()
+        security_mock.run.side_effect = lambda state: state
+        
+        reviewer_mock = MagicMock()
+        reviewer_mock.run.side_effect = lambda state: state
+        
+        doc_mock = MagicMock()
+        doc_mock.run.side_effect = lambda state: state
+        
         app_module.planning_workflow = PlanningWorkflow(
             planner_agent=FakePlannerAgent(),
             backend_engineer_agent=FakeBackendEngineerAgent(),
+            testing_engineer_agent=testing_mock,
+            security_engineer_agent=security_mock,
+            reviewer_agent=reviewer_mock,
+            documentation_engineer_agent=doc_mock,
         )
         self.client = TestClient(app_module.app)
 
