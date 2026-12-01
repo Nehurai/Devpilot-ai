@@ -1,7 +1,5 @@
 from typing import List, Optional
-
 from pydantic import BaseModel, Field
-
 from app.models.context import AgentContext
 from app.models.task import Task
 
@@ -31,7 +29,7 @@ class ReviewReport(BaseModel):
     score: int = 100
     issues: List[str] = Field(default_factory=list)
     recommendations: List[str] = Field(default_factory=list)
-    decision: str = "APPROVED"  # APPROVED, REJECTED
+    decision: str = "APPROVED"  # APPROVED | REJECTED
 
 
 class TestReport(BaseModel):
@@ -43,8 +41,11 @@ class TestReport(BaseModel):
 
 class GitReport(BaseModel):
     branch: str = ""
+    commit_sha: str = ""
     commit_message: str = ""
     pr_url: str = ""
+    pr_title: str = ""
+    pr_body: str = ""
 
 
 class AgentState(BaseModel):
@@ -58,18 +59,20 @@ class AgentState(BaseModel):
     logs: List[str] = Field(default_factory=list)
     timeline: List[TimelineEvent] = Field(default_factory=list)
     status: str = "CREATED"
-    
-    # Reports from new agents
+
+    # Reports from agents
     security_report: Optional[SecurityReport] = None
     review_report: Optional[ReviewReport] = None
     test_report: Optional[TestReport] = None
     git_report: Optional[GitReport] = None
-    
-    # Human in the loop gate
-    approval_status: str = "PENDING"  # PENDING, APPROVED, REJECTED
+
+    # Human-in-the-loop gate
+    approval_status: str = "PENDING"   # PENDING | APPROVED | REJECTED
     approval_feedback: str = ""
-    
-    # Memory
+
+    # Memory / retry
     retry_count: int = 0
     memory_profile: dict = Field(default_factory=dict)
 
+    # DAG parallel tracking: set of node names currently done
+    dag_completed: List[str] = Field(default_factory=list)

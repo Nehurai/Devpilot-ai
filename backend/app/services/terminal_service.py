@@ -25,11 +25,12 @@ class TerminalService:
             python_exe = Path(sys.executable)
 
         cmd = [str(python_exe), "-m", "pytest", "tests"]
+        generated_dir = self.workspace_root / "generated"
 
         try:
             result = subprocess.run(
                 cmd,
-                cwd=str(self.workspace_root),
+                cwd=str(generated_dir) if generated_dir.exists() else str(self.workspace_root),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,

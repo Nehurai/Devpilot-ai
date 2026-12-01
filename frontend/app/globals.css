@@ -701,3 +701,135 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+/* ─── DAG Visualization ─────────────────────────────────────────────────── */
+
+.dag-container {
+  margin: 20px 0;
+  padding: 16px;
+  background: rgba(10, 15, 30, 0.6);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.dag-title {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.dag-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dag-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.dag-parallel {
+  position: relative;
+  padding: 10px 20px;
+  border: 1px dashed rgba(59, 130, 246, 0.3);
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.04);
+}
+
+.dag-arrow {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.dag-fork-row {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.dag-fork-label.fail { color: var(--danger);  }
+.dag-fork-label.pass { color: var(--success); }
+
+/* node base */
+.dag-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255,255,255,0.08);
+  background: rgba(22, 28, 45, 0.6);
+  min-width: 70px;
+  transition: all 0.25s ease;
+  cursor: default;
+}
+
+.dag-abbr {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.dag-label {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* idle */
+.dag-idle .dag-abbr { color: var(--muted); }
+
+/* active / pulsing */
+.dag-active {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.12);
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: dag-pulse 1.4s ease-in-out infinite;
+}
+.dag-active .dag-abbr  { color: var(--accent); }
+.dag-active .dag-label { color: #93c5fd; }
+
+@keyframes dag-pulse {
+  0%, 100% { box-shadow: 0 0 8px  var(--accent-glow); }
+  50%       { box-shadow: 0 0 20px var(--accent-glow); }
+}
+
+/* done */
+.dag-done {
+  border-color: var(--success);
+  background: rgba(16, 185, 129, 0.08);
+}
+.dag-done .dag-abbr  { color: var(--success); }
+.dag-done .dag-label { color: #6ee7b7; }
+
+/* failed */
+.dag-failed {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.08);
+}
+.dag-failed .dag-abbr  { color: var(--danger); }
+.dag-failed .dag-label { color: #fca5a5; }
+
+/* waiting */
+.dag-waiting {
+  border-color: var(--warning);
+  background: rgba(245, 158, 11, 0.06);
+  animation: dag-wait 2s ease-in-out infinite;
+}
+.dag-waiting .dag-abbr  { color: var(--warning); }
+
+@keyframes dag-wait {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}

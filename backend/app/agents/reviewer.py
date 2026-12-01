@@ -77,10 +77,10 @@ framework: {state.context.framework}
         except Exception as exc:
             self._log(state.logs, f"Failed to parse review report: {exc}")
             state.review_report = ReviewReport(
-                score=100,
-                issues=[],
-                recommendations=["Could not compile structured reviews, automatically approved."],
-                decision="APPROVED",
+                score=0,
+                issues=[f"Review failed to parse correctly: {exc}"],
+                recommendations=["Fix the review parsing error."],
+                decision="REJECTED",
             )
 
         state.current_agent = self.name

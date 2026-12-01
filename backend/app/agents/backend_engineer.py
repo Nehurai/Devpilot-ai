@@ -70,8 +70,28 @@ owner: {task.owner}
 
         started_at = datetime.now(timezone.utc)
         timer = perf_counter()
-        generated_file = self.generate_file(backend_tasks[0], state.context, logs=state.logs)
-        state.generated_files.append(generated_file)
+
+        # Simple topological sort
+        sorted_tasks = []
+        visited = set()
+        
+        def visit(task_id: int):
+            if task_id in visited:
+                return
+            visited.add(task_id)
+            task = next((t for t in backend_tasks if t.id == task_id), None)
+            if task:
+                for dep_id in task.depends_on:
+                    visit(dep_id)
+                sorted_tasks.append(task)
+                
+        for task in backend_tasks:
+            visit(task.id)
+
+        for task in sorted_tasks:
+            generated_file = self.generate_file(task, state.context, logs=state.logs)
+            state.generated_files.append(generated_file)
+
         state.current_agent = self.name
         state.status = "file_generated"
         state.timeline.append(

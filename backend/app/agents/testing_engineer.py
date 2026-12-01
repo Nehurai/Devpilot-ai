@@ -77,14 +77,24 @@ framework: {state.context.framework}
                 GeneratedFile(path=absolute_path, status="CREATED", agent=self.name)
             )
         except Exception as exc:
-            self._log(state.logs, f"Failed to generate test file: {exc}. Simulating simple fallback test.")
-            # Create a simple fallback test so pytest can run
-            filesystem = self.filesystem_service or FilesystemService(Path(settings.GENERATED_OUTPUT_DIR))
-            fallback_content = "def test_devpilot_fallback():\n    assert True\n"
-            absolute_path = filesystem.write_file("tests/test_fallback.py", fallback_content)
-            state.generated_files.append(
-                GeneratedFile(path=absolute_path, status="CREATED", agent=self.name)
+            self._log(state.logs, f"Failed to generate test file: {exc}. Marking tests as failed.")
+            state.test_report = TestReport(
+                success=False,
+                passed_count=0,
+                failed_count=1,
+                output=str(exc),
             )
+            state.current_agent = self.name
+            state.timeline.append(
+                TimelineEvent(
+                    agent=self.name,
+                    status="completed",
+                    started_at=started_at.isoformat(),
+                    ended_at=datetime.now(timezone.utc).isoformat(),
+                    duration_ms=round((perf_counter() - timer) * 1000),
+                )
+            )
+            return state
 
         # Run the test suite
         self._log(state.logs, "Executing pytest suite...")

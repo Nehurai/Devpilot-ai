@@ -70,9 +70,9 @@ class SecurityEngineerAgent(BaseAgent):
         except Exception as exc:
             self._log(state.logs, f"Failed to parse security report: {exc}")
             state.security_report = SecurityReport(
-                score=100,
-                findings=["Security audit failed to run correctly, assuming default clean report."],
-                risk_level="LOW",
+                score=0,
+                findings=[f"Security audit failed to run correctly: {exc}"],
+                risk_level="HIGH",
             )
 
         state.current_agent = self.name
